@@ -1,7 +1,12 @@
+#pragma once
+
 #include <string>
-#include "http_parser.h" // роутер принимает згачения из парсера и распредееляет запросы к нужным обработчикам
+#include "http_parser.h"
+#include "storage.h"
 
 namespace http {
-// Формирует готовый HTTP/1.1 ответ по распарсенному запросу
-std::string handle_request(const HttpRequest& req);
+
+// принимает запрос и хранилище и возвращает готовый http ответ
+std::string handle_request(const HttpRequest& req, IStorage& storage);
+
 } 
