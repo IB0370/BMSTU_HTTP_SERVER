@@ -67,8 +67,7 @@ std::string url_decode_query(std::string_view sv) {
 }
 
 // режем строку вида a=1&b=2 на пары ключ значение
-void parse_query_string(std::string_view query,
-                        std::unordered_map<std::string, std::string>& out) {
+void parse_query_string(std::string_view query, std::unordered_map<std::string, std::string>& out) {
     while (!query.empty()) {
         const std::size_t amp = query.find('&');
         const std::string_view pair =
@@ -79,8 +78,7 @@ void parse_query_string(std::string_view query,
             if (eq == std::string_view::npos) {
                 out[url_decode_query(pair)] = "";
             } else {
-                out[url_decode_query(pair.substr(0, eq))] =
-                    url_decode_query(pair.substr(eq + 1));
+                out[url_decode_query(pair.substr(0, eq))] = url_decode_query(pair.substr(eq + 1));
             }
         }
 
@@ -109,7 +107,7 @@ bool has_connection_token(std::string_view header_val, std::string_view token) {
     return false;
 }
 
-} // namespace
+}  // namespace
 
 std::optional<std::string> HttpRequest::get_header(std::string_view name) const {
     // ключи в headers уже приведены к нижнему регистру при разборе
@@ -301,4 +299,4 @@ ParseResult HttpRequestParser::parse(std::string_view buffer) const {
     return result;
 }
 
-}
+}  // namespace http

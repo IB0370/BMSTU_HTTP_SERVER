@@ -3,11 +3,11 @@
 
 #include <cctype>
 #include <cstdint>
+#include <nlohmann/json.hpp>
 #include <optional>
 #include <sstream>
 #include <string_view>
 #include <vector>
-#include <nlohmann/json.hpp>
 
 namespace http {
 
@@ -16,9 +16,7 @@ namespace {
 using json = nlohmann::json;
 
 // собирает http ответ с нужным статусом и заголовками
-std::string build_response(int status_code,
-                           std::string_view status_text,
-                           std::string_view body,
+std::string build_response(int status_code, std::string_view status_text, std::string_view body,
                            bool keep_alive) {
     std::ostringstream oss;
     oss << "HTTP/1.1 " << status_code << ' ' << status_text << "\r\n";
@@ -33,9 +31,7 @@ std::string build_response(int status_code,
 }
 
 // быстрый хелпер для json ответов
-std::string json_response(int status_code,
-                          std::string_view status_text,
-                          std::string_view json_body,
+std::string json_response(int status_code, std::string_view status_text, std::string_view json_body,
                           bool keep_alive) {
     return build_response(status_code, status_text, json_body, keep_alive);
 }
@@ -43,11 +39,7 @@ std::string json_response(int status_code,
 // переводит item в json
 json item_to_json(const Item& item) {
     return json{
-        {"id", item.id},
-        {"name", item.name},
-        {"value", item.value},
-        {"version", item.version}
-    };
+        {"id", item.id}, {"name", item.name}, {"value", item.value}, {"version", item.version}};
 }
 
 // переводит список item в json массив
@@ -81,8 +73,7 @@ bool parse_u64(std::string_view sv, std::uint64_t& out) {
 
 // достает offset и limit из query_params
 bool parse_pagination(const std::unordered_map<std::string, std::string>& query_params,
-                      std::size_t& offset,
-                      std::size_t& limit) {
+                      std::size_t& offset, std::size_t& limit) {
     offset = 0;
     limit = 100;
     constexpr std::size_t kMaxLimit = 1000;
@@ -110,9 +101,7 @@ bool parse_pagination(const std::unordered_map<std::string, std::string>& query_
 }
 
 // проверяет пути вида /items/{id} или /items/{id}/increment
-bool match_item_path(std::string_view path,
-                     bool need_increment,
-                     std::uint64_t& id,
+bool match_item_path(std::string_view path, bool need_increment, std::uint64_t& id,
                      bool& invalid_id) {
     invalid_id = false;
     constexpr std::string_view prefix = "/items/";
@@ -136,8 +125,7 @@ bool match_item_path(std::string_view path,
     }
 
     constexpr std::string_view suffix = "/increment";
-    if (rest.size() <= suffix.size() ||
-        rest.substr(rest.size() - suffix.size()) != suffix) {
+    if (rest.size() <= suffix.size() || rest.substr(rest.size() - suffix.size()) != suffix) {
         return false;
     }
 
@@ -152,9 +140,7 @@ bool match_item_path(std::string_view path,
 }
 
 // переводит статус хранилища в http ответ
-std::string result_to_response(const Result& res,
-                               int ok_code,
-                               std::string_view ok_text,
+std::string result_to_response(const Result& res, int ok_code, std::string_view ok_text,
                                bool keep) {
     switch (res.status) {
         case Status::Ok:
@@ -179,7 +165,7 @@ std::optional<json> parse_json_body(const std::string& body) {
     return parsed;
 }
 
-} // namespace
+}  // namespace
 
 std::string handle_request(const HttpRequest& req, IStorage& storage) {
     const bool keep = req.keep_alive();
@@ -192,7 +178,8 @@ std::string handle_request(const HttpRequest& req, IStorage& storage) {
             if (req.method == "GET") {
                 return json_response(200, "OK", R"({"status":"ok"})", keep);
             }
-            return json_response(405, "Method Not Allowed", R"({"error":"method not allowed"})", keep);
+            return json_response(405, "Method Not Allowed", R"({"error":"method not allowed"})",
+                                 keep);
         }
 
         // список и создание элемента
@@ -203,7 +190,8 @@ std::string handle_request(const HttpRequest& req, IStorage& storage) {
                 if (!parse_pagination(req.query_params, offset, limit)) {
                     return json_response(400, "Bad Request", R"({"error":"invalid query"})", keep);
                 }
-                return json_response(200, "OK", items_to_json_array(storage.list(offset, limit)), keep);
+                return json_response(200, "OK", items_to_json_array(storage.list(offset, limit)),
+                                     keep);
             }
 
             if (req.method == "POST") {
@@ -212,13 +200,13 @@ std::string handle_request(const HttpRequest& req, IStorage& storage) {
                     !(*body)["name"].is_string() || !(*body)["value"].is_number_integer()) {
                     return json_response(400, "Bad Request", R"({"error":"invalid body"})", keep);
                 }
-                const Item created = storage.create(
-                    (*body)["name"].get<std::string>(),
-                    (*body)["value"].get<std::int64_t>());
+                const Item created = storage.create((*body)["name"].get<std::string>(),
+                                                    (*body)["value"].get<std::int64_t>());
                 return json_response(201, "Created", item_to_json(created).dump(), keep);
             }
 
-            return json_response(405, "Method Not Allowed", R"({"error":"method not allowed"})", keep);
+            return json_response(405, "Method Not Allowed", R"({"error":"method not allowed"})",
+                                 keep);
         }
 
         std::uint64_t id = 0;
@@ -227,7 +215,8 @@ std::string handle_request(const HttpRequest& req, IStorage& storage) {
         // инкремент по id
         if (match_item_path(path, true, id, invalid_id)) {
             if (req.method != "POST") {
-                return json_response(405, "Method Not Allowed", R"({"error":"method not allowed"})", keep);
+                return json_response(405, "Method Not Allowed", R"({"error":"method not allowed"})",
+                                     keep);
             }
             if (invalid_id) {
                 return json_response(400, "Bad Request", R"({"error":"invalid id"})", keep);
@@ -242,9 +231,8 @@ std::string handle_request(const HttpRequest& req, IStorage& storage) {
 
         // операции с конкретным элементом по id
         if (match_item_path(path, false, id, invalid_id)) {
-            if (invalid_id &&
-                (req.method == "GET" || req.method == "PUT" ||
-                 req.method == "PATCH" || req.method == "DELETE")) {
+            if (invalid_id && (req.method == "GET" || req.method == "PUT" ||
+                               req.method == "PATCH" || req.method == "DELETE")) {
                 return json_response(400, "Bad Request", R"({"error":"invalid id"})", keep);
             }
 
@@ -265,15 +253,14 @@ std::string handle_request(const HttpRequest& req, IStorage& storage) {
                 std::optional<std::uint64_t> expected_version;
                 if (body->contains("version") && !(*body)["version"].is_null()) {
                     if (!(*body)["version"].is_number_unsigned()) {
-                        return json_response(400, "Bad Request", R"({"error":"invalid version"})", keep);
+                        return json_response(400, "Bad Request", R"({"error":"invalid version"})",
+                                             keep);
                     }
                     expected_version = (*body)["version"].get<std::uint64_t>();
                 }
                 return result_to_response(
-                    storage.replace(id,
-                                    (*body)["name"].get<std::string>(),
-                                    (*body)["value"].get<std::int64_t>(),
-                                    expected_version),
+                    storage.replace(id, (*body)["name"].get<std::string>(),
+                                    (*body)["value"].get<std::int64_t>(), expected_version),
                     200, "OK", keep);
             }
 
@@ -288,25 +275,28 @@ std::string handle_request(const HttpRequest& req, IStorage& storage) {
 
                 if (body->contains("name") && !(*body)["name"].is_null()) {
                     if (!(*body)["name"].is_string()) {
-                        return json_response(400, "Bad Request", R"({"error":"invalid name"})", keep);
+                        return json_response(400, "Bad Request", R"({"error":"invalid name"})",
+                                             keep);
                     }
                     name = (*body)["name"].get<std::string>();
                 }
                 if (body->contains("value") && !(*body)["value"].is_null()) {
                     if (!(*body)["value"].is_number_integer()) {
-                        return json_response(400, "Bad Request", R"({"error":"invalid value"})", keep);
+                        return json_response(400, "Bad Request", R"({"error":"invalid value"})",
+                                             keep);
                     }
                     value = (*body)["value"].get<std::int64_t>();
                 }
                 if (body->contains("version") && !(*body)["version"].is_null()) {
                     if (!(*body)["version"].is_number_unsigned()) {
-                        return json_response(400, "Bad Request", R"({"error":"invalid version"})", keep);
+                        return json_response(400, "Bad Request", R"({"error":"invalid version"})",
+                                             keep);
                     }
                     expected_version = (*body)["version"].get<std::uint64_t>();
                 }
 
-                return result_to_response(storage.patch(id, name, value, expected_version),
-                                          200, "OK", keep);
+                return result_to_response(storage.patch(id, name, value, expected_version), 200,
+                                          "OK", keep);
             }
 
             if (req.method == "DELETE") {
@@ -316,7 +306,8 @@ std::string handle_request(const HttpRequest& req, IStorage& storage) {
                 return build_response(204, "No Content", "", keep);
             }
 
-            return json_response(405, "Method Not Allowed", R"({"error":"method not allowed"})", keep);
+            return json_response(405, "Method Not Allowed", R"({"error":"method not allowed"})",
+                                 keep);
         }
 
         // неизвестный маршрут
@@ -327,4 +318,4 @@ std::string handle_request(const HttpRequest& req, IStorage& storage) {
     }
 }
 
-} 
+}  // namespace http

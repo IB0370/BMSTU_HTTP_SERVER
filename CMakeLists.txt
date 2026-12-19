@@ -16,7 +16,11 @@ find_package(Threads REQUIRED)
 # линкуется и в server, и в тесты. Новые файлы добавляйте сюда.
 add_library(core STATIC
   src/config/config.cpp
-  # src/storage/global_mutex_storage.cpp
+  src/http/http_parser.cpp
+  src/http/router.cpp
+  src/net/server.cpp
+  src/net/tcp_listener.cpp
+  src/storage/global_mutex_storage.cpp
 )
 target_include_directories(core PUBLIC src)
 target_link_libraries(core PUBLIC Threads::Threads)

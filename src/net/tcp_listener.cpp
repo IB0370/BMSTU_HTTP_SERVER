@@ -1,10 +1,12 @@
 #include "tcp_listener.h"
 
 #include <arpa/inet.h>  // для перевода порта и адреса в сетевой порядок байт htonl и htons
-#include <fcntl.h>      // для fcntl и флага o_nonblock чтобы делать сокет неблокирующим
-#include <netinet/in.h> // для структуры адреса sockaddr_in и константы inaddr_any
-#include <sys/socket.h> // для создания и настройки сокета socket setsockopt bind listen accept
-#include <unistd.h>     // для закрытия дескриптора через close
+#include <fcntl.h>  // для fcntl и флага o_nonblock чтобы делать сокет неблокирующим
+#include <netinet/in.h>  // для структуры адреса sockaddr_in и константы inaddr_any
+#include <sys/socket.h>  // для создания и настройки сокета socket setsockopt bind listen accept
+#include <unistd.h>  // для закрытия дескриптора через close
+
+#include <cerrno>
 
 namespace net {
 
@@ -19,7 +21,7 @@ bool set_nonblocking(int fd) {
     return ::fcntl(fd, F_SETFL, flags | O_NONBLOCK) >= 0;
 }
 
-} 
+}  // namespace
 
 TcpListener::~TcpListener() {
     // при выходе из области видимости сами чистим сокет если забыли закрыть явно
@@ -64,7 +66,8 @@ bool TcpListener::listen_on(uint16_t port, int backlog, bool nonblocking) {
         return false;
     }
 
-    // биндимся(привязка созданного сокета к конкретному IP-адресу и номеру порта на компьютере) на все интерфейсы по переданному порту
+    // биндимся(привязка созданного сокета к конкретному IP-адресу и номеру порта на компьютере) на
+    // все интерфейсы по переданному порту
     sockaddr_in addr{};
     addr.sin_family = AF_INET;
     addr.sin_addr.s_addr = htonl(INADDR_ANY);
@@ -85,14 +88,14 @@ bool TcpListener::listen_on(uint16_t port, int backlog, bool nonblocking) {
     return true;
 }
 
-int TcpListener::accept_client(const volatile bool* stop_flag) const {
+int TcpListener::accept_client(const std::atomic<bool>& stop) const {
     if (fd_ < 0) {
         return -1;
     }
 
     while (true) {
         // если пришел сигнал остановки не лезем в новый accept
-        if (stop_flag != nullptr && *stop_flag) {
+        if (stop.load()) {
             return -1;
         }
 
@@ -100,7 +103,7 @@ int TcpListener::accept_client(const volatile bool* stop_flag) const {
         if (client_fd < 0) {
             if (errno == EINTR) {
                 // прервали сигналом но если пора сворачиваться выходим из цикла
-                if (stop_flag != nullptr && *stop_flag) {
+                if (stop.load()) {
                     return -1;
                 }
                 continue;
@@ -119,4 +122,4 @@ void TcpListener::close() {
     }
 }
 
-} 
+}  // namespace net

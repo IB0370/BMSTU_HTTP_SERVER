@@ -2,9 +2,12 @@
 // можно безопасно писать из одного потока и читать из другого.
 #include <atomic>
 #include <csignal>
+#include <cstdio>
 #include <iostream>
 
 #include "config/config.h"
+#include "net/server.h"
+#include "storage/global_mutex_storage.h"
 
 // Флаг «пора завершаться». Обработчик сигнала не может получать аргументы,
 // поэтому связь с main только через глобальную переменную.
@@ -36,12 +39,22 @@ int main(int argc, char** argv) {
 
     const config::Config& cfg = parsed.config;
 
-    install_signal_handlers();
-    std::cout << "port=" << cfg.port << " threads=" << cfg.threads << std::endl;
+    // запись в сокет, который клиент уже закрыл, не должна убивать сервер
+    if (std::signal(SIGPIPE, SIG_IGN) == SIG_ERR) {
+        std::perror("signal(SIGPIPE, SIG_IGN)");
+        return 1;
+    }
 
-    //   Когда ты сделаешь src/net/server.h:
-    //   net::Server server(cfg.port);
-    //   server.run(g_stop);
+    install_signal_handlers();
+
+    GlobalMutexStorage storage;
+    net::HttpServer server(static_cast<std::uint16_t>(cfg.port), storage);
+
+    std::cerr << "listening on port " << cfg.port << std::endl;
+    if (!server.run(g_stop)) {
+        std::perror("listen");
+        return 1;
+    }
 
     return 0;
 }
