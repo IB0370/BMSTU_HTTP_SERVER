@@ -22,9 +22,10 @@ static bool to_int(const std::string& text, int& out) {
 }
 
 std::string usage() {
-    return "Usage: server [--port <1-65535>] [--threads <1-1024>]\n"
+    return "Usage: server [--port <1-65535>] [--threads <1-1024>] [--storage global|sharded]\n"
            "  --port     TCP-порт для прослушивания (по умолчанию 8080)\n"
            "  --threads  число рабочих потоков (по умолчанию 4)\n"
+           "  --storage  тип хранилища: global или sharded (по умолчанию global)\n"
            "  --help     показать эту справку\n";
 }
 
@@ -40,7 +41,7 @@ ParseResult parse(int argc, char** argv) {
             return result;
         }
 
-        if (arg != "--port" && arg != "--threads") {
+        if (arg != "--port" && arg != "--threads" && arg != "--storage") {
             result.status = ParseStatus::Error;
             result.error = "неизвестный параметр: " + arg;
             return result;
@@ -53,6 +54,19 @@ ParseResult parse(int argc, char** argv) {
         }
 
         const std::string value = argv[++i];
+
+        if (arg == "--storage") {
+            if (value == "global") {
+                result.config.storage = StorageKind::Global;
+            } else if (value == "sharded") {
+                result.config.storage = StorageKind::Sharded;
+            } else {
+                result.status = ParseStatus::Error;
+                result.error = "неизвестное хранилище: " + value + " (global или sharded)";
+                return result;
+            }
+            continue;
+        }
 
         int number = 0;
         if (!to_int(value, number)) {

@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Release
+            build_type: Release
+            build_dir: build
+            flags: ""
+          - name: TSan
+            build_type: Debug
+            build_dir: build-tsan
+            flags: "-fsanitize=thread -g"
+          - name: ASan + UBSan
+            build_type: Debug
+            build_dir: build-asan
+            flags: "-fsanitize=address,undefined -g"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake nlohmann-json3-dev libgtest-dev
+
+      - name: Configure
+        run: >
+          cmake -B ${{ matrix.build_dir }}
+          -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          -DCMAKE_CXX_FLAGS="${{ matrix.flags }}"
+
+      # server пока не собирается: main ждёт конструктор HttpServer с ThreadPool&
+      # от Валерии. После мержа epoll-реактора заменить на `cmake --build ... -j`.
+      - name: Build tests
+        run: cmake --build ${{ matrix.build_dir }} --target server_tests race_test -j
+
+      # На новых ядрах ASLR мешает TSan (unexpected memory mapping)
+      - name: Allow TSan with high ASLR entropy
+        run: sudo sysctl -w vm.mmap_rnd_bits=28 || true
+
+      - name: Run tests
+        run: ctest --test-dir ${{ matrix.build_dir }} --output-on-failure

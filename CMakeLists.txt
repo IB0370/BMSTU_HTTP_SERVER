@@ -21,6 +21,7 @@ add_library(core STATIC
   src/net/server.cpp
   src/net/tcp_listener.cpp
   src/storage/global_mutex_storage.cpp
+  src/storage/sharded_storage.cpp
 )
 target_include_directories(core PUBLIC src)
 target_link_libraries(core PUBLIC Threads::Threads)
@@ -29,6 +30,11 @@ target_compile_options(core PRIVATE -Wall -Wextra -Wpedantic)
 add_executable(server src/main.cpp)
 target_link_libraries(server PRIVATE core)
 target_compile_options(server PRIVATE -Wall -Wextra -Wpedantic)
+
+# интеграционный тест на гонку: ./build/race_test [port] [clients] [increments]
+add_executable(race_test tools/race_test.cpp)
+target_link_libraries(race_test PRIVATE core Threads::Threads)
+target_compile_options(race_test PRIVATE -Wall -Wextra -Wpedantic)
 
 include(CTest)
 if(BUILD_TESTING)

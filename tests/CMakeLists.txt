@@ -18,6 +18,7 @@ add_executable(server_tests
   smoke_test.cpp
   storage_test.cpp
   config_test.cpp
+  test_pool.cpp
 )
 target_compile_options(server_tests PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(server_tests PRIVATE
