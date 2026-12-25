@@ -31,6 +31,11 @@ add_executable(server src/main.cpp)
 target_link_libraries(server PRIVATE core)
 target_compile_options(server PRIVATE -Wall -Wextra -Wpedantic)
 
+# интеграционный тест на гонку: ./build/race_test [port] [clients] [increments]
+add_executable(race_test tools/race_test.cpp)
+target_link_libraries(race_test PRIVATE core Threads::Threads)
+target_compile_options(race_test PRIVATE -Wall -Wextra -Wpedantic)
+
 include(CTest)
 if(BUILD_TESTING)
   add_subdirectory(tests)
