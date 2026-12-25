@@ -4,10 +4,13 @@
 #include <csignal>
 #include <cstdio>
 #include <iostream>
+#include <memory>
 
 #include "config/config.h"
 #include "net/server.h"
+#include "pool/thread_pool.h"
 #include "storage/global_mutex_storage.h"
+#include "storage/sharded_storage.h"
 
 // Флаг «пора завершаться». Обработчик сигнала не может получать аргументы,
 // поэтому связь с main только через глобальную переменную.
@@ -47,8 +50,16 @@ int main(int argc, char** argv) {
 
     install_signal_handlers();
 
-    GlobalMutexStorage storage;
-    net::HttpServer server(static_cast<std::uint16_t>(cfg.port), storage);
+    // хранилище выбирается ключом --storage global|sharded
+    std::unique_ptr<IStorage> storage;
+    if (cfg.storage == config::StorageKind::Sharded) {
+        storage = std::make_unique<ShardedStorage>();
+    } else {
+        storage = std::make_unique<GlobalMutexStorage>();
+    }
+
+    ThreadPool pool(cfg.threads);
+    net::HttpServer server(static_cast<std::uint16_t>(cfg.port), *storage, pool);
 
     std::cerr << "listening on port " << cfg.port << std::endl;
     if (!server.run(g_stop)) {
@@ -56,5 +67,6 @@ int main(int argc, char** argv) {
         return 1;
     }
 
+    pool.shutdown();
     return 0;
 }
