@@ -21,6 +21,7 @@ add_library(core STATIC
   src/net/server.cpp
   src/net/tcp_listener.cpp
   src/storage/global_mutex_storage.cpp
+  src/storage/sharded_storage.cpp
 )
 target_include_directories(core PUBLIC src)
 target_link_libraries(core PUBLIC Threads::Threads)
