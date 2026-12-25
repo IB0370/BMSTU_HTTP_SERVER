@@ -68,3 +68,20 @@ TEST(Config, Help) {
     EXPECT_EQ(parse_args({"server", "--help"}).status, config::ParseStatus::HelpRequested);
     EXPECT_FALSE(config::usage().empty());
 }
+
+TEST(Config, StorageDefaultIsGlobal) {
+    const auto r = parse_args({"server"});
+    ASSERT_EQ(r.status, config::ParseStatus::Ok);
+    EXPECT_EQ(r.config.storage, config::StorageKind::Global);
+}
+
+TEST(Config, ReadsStorage) {
+    const auto r = parse_args({"server", "--storage", "sharded"});
+    ASSERT_EQ(r.status, config::ParseStatus::Ok);
+    EXPECT_EQ(r.config.storage, config::StorageKind::Sharded);
+}
+
+TEST(Config, BadStorage) {
+    const auto r = parse_args({"server", "--storage", "postgres"});
+    EXPECT_EQ(r.status, config::ParseStatus::Error);
+}

@@ -4,10 +4,14 @@
 
 namespace config {
 
+// Тип хранилища, которое создаёт main
+enum class StorageKind { Global, Sharded };
+
 // Настройки запуска (стоят значения по умолчанию)
 struct Config {
     int port = 8080;
     int threads = 4;
+    StorageKind storage = StorageKind::Global;
 };
 
 // Чем закончился разбор аргументов
