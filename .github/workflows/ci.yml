@@ -39,10 +39,8 @@ jobs:
           -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
           -DCMAKE_CXX_FLAGS="${{ matrix.flags }}"
 
-      # server пока не собирается: main ждёт конструктор HttpServer с ThreadPool&
-      # от Валерии. После мержа epoll-реактора заменить на `cmake --build ... -j`.
-      - name: Build tests
-        run: cmake --build ${{ matrix.build_dir }} --target server_tests race_test -j
+      - name: Build
+        run: cmake --build ${{ matrix.build_dir }} -j
 
       # На новых ядрах ASLR мешает TSan (unexpected memory mapping)
       - name: Allow TSan with high ASLR entropy

@@ -114,15 +114,16 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
 
 ```bash
 cmake --build build -j
-cd build && ctest --output-on-failure      # 37 тестов
+cd build && ctest --output-on-failure      # 47 тестов
 ```
 
 - `tests/storage_test.cpp` — 9 тестов хранилища (create, get, replace, patch, list, remove,
   increment, конкурентный increment) через `TYPED_TEST` на обоих хранилищах + тест на 0 шардов;
 - `tests/test_pool.cpp` — 4 теста пула (100000 задач, submit после shutdown, 0 потоков,
   деструктор ждёт задачи);
-- `tests/config_test.cpp` — разбор аргументов (`--port`, `--threads`, `--storage`, `--help`);
-- `tests/smoke_test.cpp` — сквозной smoke-тест.
+- `tests/config_test.cpp` — 12 тестов разбора аргументов (`--port`, `--threads`, `--storage`, `--help`);
+- `tests/test_parser.cpp` — 10 тестов HTTP-парсера;
+- `tests/smoke_test.cpp` — 2 инфраструктурных теста.
 
 Санитайзеры:
 
@@ -134,6 +135,8 @@ cmake -B build-asan -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -g" && cmake
 (cd build-asan && ctest --output-on-failure)
 ```
 
+CI (`.github/workflows/ci.yml`) прогоняет эти же 47 тестов в Release, TSan и ASan + UBSan на каждый PR.
+
 Тест на гонку — отдельный клиент на C++:
 
 ```bash
@@ -142,7 +145,8 @@ cmake -B build-asan -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -g" && cmake
 
 создаёт объект, 1000 потоков делают по 100 инкрементов, потом проверяет, что `value == 100000`.
 
-Нагрузочные тесты (неделя 5) — `wrk` со скриптами `scripts/lua/*.lua`, результаты в `PERF.md`.
+Нагрузочные тесты — `wrk` со скриптами `scripts/lua/*.lua`: `scripts/bench.sh` гоняет
+сценарии A–E при 100 / 1000 / 10000 соединениях; результаты и выводы — в [PERF.md](PERF.md).
 
 ## Структура
 
@@ -154,8 +158,9 @@ src/pool/      ThreadPool (work-stealing)
 src/storage/   IStorage, GlobalMutexStorage, ShardedStorage
 tests/         GoogleTest
 tools/         race_test.cpp — тест на гонку
-scripts/       seed.sh и lua-сценарии для wrk
-docs/          PLAN.md
+scripts/       seed.sh, bench.sh и lua-сценарии для wrk
+docs/          PLAN.md, графики
+perf/raw/      сырые результаты wrk
 ```
 
 Документы: [docs/PLAN.md](docs/PLAN.md) — план и распределение задач, `PERF.md` — замеры.
