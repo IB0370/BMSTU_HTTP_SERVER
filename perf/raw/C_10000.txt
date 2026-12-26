@@ -1,0 +1,20 @@
+scenario=C connections=10000 threads=6 duration=60s
+rss_before_kb=380616
+Running 1m test @ http://127.0.0.1:18080
+  4 threads and 10000 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency   146.46ms  299.09ms   2.00s    88.52%
+    Req/Sec    18.16k     6.16k   39.73k    70.93%
+  Latency Distribution
+     50%   24.79ms
+     75%   70.64ms
+     90%  516.52ms
+     99%    1.42s 
+  4319584 requests in 1.02m, 588.92MB read
+  Socket errors: connect 0, read 0, write 0, timeout 59960
+  Non-2xx or 3xx responses: 408173
+Requests/sec:  70438.24
+Transfer/sec:      9.60MB
+wrk_exit=0
+rss_after_kb=548516
+hwm_kb=548516

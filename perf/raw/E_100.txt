@@ -1,0 +1,19 @@
+scenario=E connections=100 threads=6 duration=60s
+rss_before_kb=4176
+Running 1m test @ http://127.0.0.1:18080
+  4 threads and 100 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency     6.47ms   40.43ms 616.13ms   98.71%
+    Req/Sec    12.65k     2.03k   18.94k    70.08%
+  Latency Distribution
+     50%    1.72ms
+     75%    3.33ms
+     90%    5.47ms
+     99%  170.02ms
+  3033618 requests in 1.02m, 2.35GB read
+  Non-2xx or 3xx responses: 868873
+Requests/sec:  49539.76
+Transfer/sec:     39.33MB
+wrk_exit=0
+rss_after_kb=26164
+hwm_kb=26164
