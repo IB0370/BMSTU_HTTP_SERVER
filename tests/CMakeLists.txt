@@ -19,6 +19,7 @@ add_executable(server_tests
   storage_test.cpp
   config_test.cpp
   test_pool.cpp
+  test_parser.cpp
 )
 target_compile_options(server_tests PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(server_tests PRIVATE
